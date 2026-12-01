@@ -12,11 +12,16 @@
 <form method="post" novalidate>
   {% csrf_token %}
 
-  <div class="nhsuk-form-group">
-    <fieldset class="nhsuk-fieldset">
+  <div class="nhsuk-form-group{% if error %} nhsuk-form-group--error{% endif %}">
+    <fieldset class="nhsuk-fieldset"{% if error %} aria-describedby="pz-code-error"{% endif %}>
       <legend class="nhsuk-fieldset__legend nhsuk-fieldset__legend--m">
         {% trans "Please select the hospital where the diabetes clinic that you currently attend is normally held." %}
       </legend>
+      {% if error %}
+        <span class="nhsuk-error-message" id="pz-code-error">
+          <span class="nhsuk-u-visually-hidden">{% trans "Error:" %}</span> {{ error }}
+        </span>
+      {% endif %}
       <div class="nhsuk-radios" data-module="nhsuk-radios">
         {% for clinic in clinics %}
           {% include "submissions/partials/radio-input.html" with id="clinic-"|add:forloop.counter name="pz_code" value=clinic.pz_code label=clinic.name field_value=pz_code autosave=False %}

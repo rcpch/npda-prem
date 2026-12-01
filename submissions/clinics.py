@@ -272,3 +272,10 @@ def get_pz_code_by_display_name(display_name):
     for clinic in CLINICS:
         if f"{clinic['name']} - {clinic['region']}" == display_name:
             return clinic["pz_code"]
+
+
+VALID_PZ_CODES = frozenset(clinic["pz_code"] for clinic in CLINICS)
+
+
+def is_valid_pz_code(pz_code):
+    return pz_code in VALID_PZ_CODES

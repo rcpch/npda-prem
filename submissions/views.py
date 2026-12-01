@@ -14,7 +14,8 @@ from .clinics import (
     REGION_SLUG_MAP,
     get_current_clinic_display_name,
     get_all_clinic_display_names,
-    get_pz_code_by_display_name
+    get_pz_code_by_display_name,
+    is_valid_pz_code,
 )
 from .models import Submission, SubmissionPeriod, GENDER_CHOICES, DIABETES_TYPE_CHOICES
 from .section_navigation import _next_step, traverse_survey, count_remaining_questions, find_resume_question
@@ -167,10 +168,16 @@ def clinic_or_region(request, lang):
 
 def clinic_in_region(request, lang, region):
     """Step 2: select the clinic from the chosen region (or all if unsure)."""
+    error = None
+
     if request.method == "POST":
         pz_code = request.POST.get("pz_code", "")
-        request.session["pz_code"] = pz_code
-        return redirect(reverse("role_form", kwargs={"lang": lang}))
+
+        if is_valid_pz_code(pz_code):
+            request.session["pz_code"] = pz_code
+            return redirect(reverse("role_form", kwargs={"lang": lang}))
+
+        error = _("Select the hospital where your diabetes clinic is normally held")
 
     if region == "all":
         clinics = get_all_clinics_sorted()
@@ -183,11 +190,35 @@ def clinic_in_region(request, lang, region):
         "clinics": clinics,
         "pz_code": request.session.get("pz_code", ""),
         "clinic_json": get_clinic_json(request.session.get("pz_code")),
-    })
+        "error": error,
+    }, status=400 if error else 200)
+
+
+def has_valid_clinic(request):
+    return is_valid_pz_code(request.session.get("pz_code"))
+
+
+def missing_clinic(request):
+    """
+    Shown when someone reaches the survey without having chosen a clinic, e.g.
+    via a deep link or because their session cookie was lost.
+
+    We deliberately render a page rather than redirecting so an unexpected
+    session problem can't turn into a redirect loop. Any in-progress submission
+    is detached from the session so the "start again" link (a plain GET to the
+    landing page, which works even without a CSRF cookie) can't bounce the user
+    back here via the resume page.
+    """
+    request.session.pop("submission_id", None)
+
+    return render(request, "submissions/missing_clinic.html", status=400)
 
 
 def role_form(request, lang):
     # TODO MRB: needs to remember your selector
+
+    if not has_valid_clinic(request):
+        return missing_clinic(request)
 
     prev_url = reverse("clinic_or_region", kwargs={"lang": lang})
 
@@ -257,6 +288,9 @@ def save_response(request ,submission):
 
 
 def question(request, lang, role, section, question):
+    if not has_valid_clinic(request):
+        return missing_clinic(request)
+
     if request.POST and not request.session.get("not_a_bot"):
         token = request.POST.get("cf-turnstile-response", "")
 
@@ -303,7 +337,7 @@ def question(request, lang, role, section, question):
             submission = Submission.objects.create(
                 role=role,
                 language=lang,
-                pz_code=request.session.get("pz_code", ""),
+                pz_code=request.session["pz_code"],
                 submission_period=get_open_submission_period(),
             )
             request.session["submission_id"] = submission.pk

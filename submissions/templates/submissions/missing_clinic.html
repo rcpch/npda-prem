@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<h1>{% trans "Sorry, we need you to choose your clinic again" %}</h1>
+
+<p>{% trans "We could not find which diabetes clinic you attend. This can happen if you followed a link into the middle of the survey, or if your browser cleared its cookies." %}</p>
+
+<p>{% trans "Please start the survey again and choose your clinic." %}</p>
+
+<a class="nhsuk-button" href="{% url 'landing' %}" data-module="nhsuk-button">
+  {% trans "Start again" %}
+</a>
+{% endblock %}
