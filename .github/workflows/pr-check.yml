@@ -23,28 +23,5 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: '.env file for testing'
-        run: cp envs/.env.template envs/.env
-
-      - name: 'Build image'
-        run: docker compose build
-
-      - name: 'Start Postgres'
-        run: |
-          docker compose up -d postgres
-          for i in $(seq 1 30); do
-            if docker compose exec -T postgres pg_isready -U npda-prem; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Postgres did not become ready in time"
-          docker compose logs postgres
-          exit 1
-
       - name: 'Run tests'
-        run: docker compose run --rm --no-deps -T django sh -c "uv run manage.py collectstatic --no-input && uv run django-admin compilemessages && uv run manage.py test"
-
-      - name: 'Stop containers'
-        if: always()
-        run: docker compose down -v
+        run: s/pr-check
