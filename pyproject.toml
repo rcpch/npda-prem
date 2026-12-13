@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 dependencies = [
-    "django==6.0.8",
+    "django==6.0.11",
     "requests==2.33.0",
     "python-dotenv==1.2.2",
     "psycopg[binary]==3.3.2",
